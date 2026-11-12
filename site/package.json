@@ -1,0 +1,20 @@
+{
+  "name": "creator-ads-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --port 5200",
+    "build": "astro build",
+    "preview": "astro preview --port 5200"
+  },
+  "dependencies": {
+    "@astrojs/react": "^3.6.3",
+    "@astrojs/sitemap": "3.2.1",
+    "@mantine/core": "^7.17.0",
+    "@mantine/hooks": "^7.17.0",
+    "@tabler/icons-react": "^3.31.0",
+    "astro": "4.16.18",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  }
+}

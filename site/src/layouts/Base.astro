@@ -1,0 +1,63 @@
+---
+// Marketing layout: top nav with the silo hubs, breadcrumbs, one call to action, footer linking every hub.
+import { SITE, signup, login } from '../data/site.js';
+import Crumbs from '../components/Crumbs.astro';
+import Header from '../mantine/Header.jsx';
+import Footer from '../mantine/Footer.jsx';
+import '@mantine/core/styles.css';
+import '../styles/site.css';
+const { title, description, crumbs = [], schema = [], noindex = false } = Astro.props;
+// Canonical matches the sitemap: every page ends in a slash, as the static files are served.
+const canonical = new URL(Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro.url.pathname}/`, Astro.site).href;
+const fullTitle = title === SITE.name ? title : `${title} · ${SITE.short}`;
+const org = { '@context': 'https://schema.org', '@type': 'Organization', name: SITE.org, url: Astro.site.href };
+const path = Astro.url.pathname;
+---
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script is:inline>document.documentElement.setAttribute('data-mantine-color-scheme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
+  <title>{fullTitle}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={canonical} />
+  {noindex && <meta name="robots" content="noindex" />}
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content={SITE.name} />
+  <meta property="og:title" content={fullTitle} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={canonical} />
+  <meta property="og:locale" content="en_IN" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="sitemap" href="/sitemap-index.xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600&display=swap" />
+  <script type="application/ld+json" set:html={JSON.stringify(org)} />
+  {schema.map((s) => <script type="application/ld+json" set:html={JSON.stringify(s)} />)}
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <Header client:load path={path} login={login()} signup={signup()} />
+  <main id="main">
+    {crumbs.length > 0 && <Crumbs items={crumbs} />}
+    <slot />
+  <script>
+    // Count up numbers marked data-count once they scroll into view.
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (!e.isIntersecting) return; io.unobserve(e.target);
+      const el = e.target, end = +el.dataset.count, suf = el.dataset.suffix || '';
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const t0 = performance.now();
+      const tick = (t) => { const k = Math.min(1, (t - t0) / 1100), v = Math.round(end * (1 - Math.pow(1 - k, 3)));
+        el.textContent = v.toLocaleString('en-IN') + suf; if (k < 1) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    }), { threshold: .4 });
+    document.querySelectorAll('[data-count]').forEach((el) => io.observe(el));
+  </script>
+  </main>
+  <Footer login={login()} />
+</body>
+</html>

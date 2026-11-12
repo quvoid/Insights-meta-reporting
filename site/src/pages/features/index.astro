@@ -1,0 +1,20 @@
+---
+import Base from '../../layouts/Base.astro';
+import Cta from '../../mantine/Cta.jsx';
+import Features from '../../mantine/Features.jsx';
+import { signup } from '../../data/site.js';
+import { FEATURES } from '../../data/features.js';
+const description = 'Track competitor ads on Meta, Google and YouTube, the Instagram creators they work with, and their regional language mix, in one weekly brief.';
+---
+<Base title="Features" description={description} crumbs={[['/features', 'Features']]}>
+  <div class="in">
+    <header class="ph">
+      <h1>Everything your competitors run</h1>
+      <p>Six views, one weekly brief.</p>
+    </header>
+  </div>
+  <section class="sec in" style="padding-top:0">
+    <Features items={FEATURES} heading={2} />
+  </section>
+  <Cta signup={signup()} />
+</Base>

@@ -1,0 +1,18 @@
+# Template unit: run N workers with `systemctl enable --now rivalbrief-worker@{1..2}`.
+# Workers share the Postgres queue safely (FOR UPDATE SKIP LOCKED).
+[Unit]
+Description=RivalBrief job worker %i
+After=network.target postgresql.service
+
+[Service]
+User=rivalbrief
+WorkingDirectory=/opt/rivalbrief/backend
+EnvironmentFile=/etc/rivalbrief.env
+ExecStart=/opt/rivalbrief/backend/.venv/bin/python -m app.worker
+Restart=always
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target

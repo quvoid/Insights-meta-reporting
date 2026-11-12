@@ -1,0 +1,36 @@
+---
+// The hero's product shot: the real brand-page layout from the app, drawn in HTML with example brands.
+const months = [2, 3, 2, 4, 3, 5, 4, 6, 9, 7, 4, 3];
+const rivals = [['Your brand', 62, true], ['Rival A', 48], ['Rival B', 31], ['Rival C', 18]];
+---
+<figure class="shot" aria-label="The app: a competitor’s strategy page (example brands)">
+  <div class="shot-bar"><span>app · Rival A · Strategy</span></div>
+  <div class="shot-body">
+    <aside class="shot-side" aria-hidden="true">
+      <b>Overview</b>
+      <span class="g">Brief</span>
+      <span>Your brand</span><span class="on">Rival A</span><span>Rival B</span><span>Rival C</span>
+    </aside>
+    <div class="shot-main">
+      <div class="shot-h"><b>Rival A</b><small>Example data</small></div>
+      <p class="shot-line">Festival-led, video-first, regional before national.</p>
+      <div class="shot-kpis">
+        <div><small>Live Meta ads</small><b data-count="469">469</b></div>
+        <div><small>Google creatives</small><b data-count="1828">1,828</b></div>
+        <div><small>Tamil view share</small><b data-count="46" data-suffix="%">46%</b></div>
+        <div><small>Creators</small><b data-count="45">45</b></div>
+      </div>
+      <div class="shot-row">
+        <div class="shot-card">
+          <small>When they spend</small>
+          <div class="heat">{months.map((m, i) => <i style={`--o:${0.12 + m / 10};--i:${i}`} class={i === 8 ? 'peak' : ''}></i>)}</div>
+          <div class="heat-x"><span>Dec</span><span>Peak: Diwali week</span><span>Nov</span></div>
+        </div>
+        <div class="shot-card">
+          <small>Share of live ads</small>
+          {rivals.map(([n, v, you], i) => <div class={`sb${you ? ' you' : ''}`}><span>{n}</span><i style={`width:${v}%;--i:${i}`}></i></div>)}
+        </div>
+      </div>
+    </div>
+  </div>
+</figure>

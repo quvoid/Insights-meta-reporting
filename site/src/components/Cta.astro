@@ -1,0 +1,11 @@
+---
+import { signup } from '../data/site.js';
+const { line = 'Add your first client and get the brief this week.' } = Astro.props;
+---
+<section class="cta in">
+  <div>
+    <h2>{line}</h2>
+    <p>Free during early access.</p>
+  </div>
+  <a href={signup()} class="btn btn-ink btn-lg">Start free</a>
+</section>

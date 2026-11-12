@@ -1,0 +1,26 @@
+# /etc/caddy/Caddyfile on the EC2 instance. Caddy gets and renews the HTTPS certificate itself.
+# Replace the domain, point its DNS A record at the instance's Elastic IP, and open ports 80 + 443.
+
+brief.example.com {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8020
+	}
+
+	handle {
+		root * /opt/rivalbrief/frontend/dist
+		try_files {path} /index.html
+		file_server
+	}
+
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+	}
+}

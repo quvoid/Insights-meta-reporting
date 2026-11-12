@@ -1,0 +1,17 @@
+---
+// Visible breadcrumbs plus their BreadcrumbList schema. items: [[href, label], ...], last one is the current page.
+const { items } = Astro.props;
+const all = [['/', 'Home'], ...items];
+const schema = {
+  '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+  itemListElement: all.map(([href, name], i) => ({ '@type': 'ListItem', position: i + 1, name, item: new URL(href === '/' ? '/' : `${href}/`, Astro.site).href })),
+};
+---
+<nav class="crumbs in" aria-label="Breadcrumb">
+  <ol>
+    {all.map(([href, label], i) => (
+      <li>{i === all.length - 1 ? <span aria-current="page">{label}</span> : <a href={href}>{label}</a>}</li>
+    ))}
+  </ol>
+</nav>
+<script type="application/ld+json" set:html={JSON.stringify(schema)} />
