@@ -12,7 +12,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
-from . import auth, jobqueue
+from . import auth, jobqueue, research
 from .collectors import SOURCE_INFO, detect
 from .collectors.detect import normalise_url
 from .config import settings
@@ -42,7 +42,10 @@ async def guard(request: Request, call_next):
     if request.method not in ("GET", "HEAD", "OPTIONS"):
         origin = request.headers.get("origin")
         allowed = {o.strip() for o in settings.allowed_origins.split(",") if o.strip()}
-        if origin and origin not in allowed:
+        # The page's own address is always allowed (e.g. a public tunnel link); other sites are not.
+        own = request.headers.get("x-forwarded-host") or request.headers.get("host") or ""
+        same_site = origin and origin.split("://", 1)[-1] == own
+        if origin and origin not in allowed and not same_site:
             return JSONResponse({"detail": "Request blocked: it came from another site"}, status_code=403)
     resp = await call_next(request)
     for k, v in SECURITY_HEADERS.items():
@@ -63,7 +66,15 @@ def limit(key: str, max_hits: int, window_s: int):
 
 
 def client_ip(request: Request) -> str:
-    return request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "?")
+    # Behind a Cloudflare tunnel, Cloudflare sets CF-Connecting-IP and overwrites any value a visitor sends.
+    # X-Forwarded-For is only trusted from the local proxy; anyone can write that header themselves.
+    cf = request.headers.get("cf-connecting-ip", "").strip()
+    if cf:
+        return cf
+    peer = request.client.host if request.client else "?"
+    if peer in ("127.0.0.1", "::1"):
+        return request.headers.get("x-forwarded-for", "").split(",")[0].strip() or peer
+    return peer
 
 
 FIELD_MSG = {"email": "Enter a valid email address", "password": "Use a password of at least 10 characters",
@@ -206,6 +217,7 @@ class BrandIn(BaseModel):
     website: str | None = None
     instagram: str | None = None
     facebook_page: str | None = None
+    youtube: str | None = None
     google_names: list[str] = []
     logo_url: str | None = None
 
@@ -228,12 +240,12 @@ class Setup(BaseModel):
 
 def _upsert_brand(c, ws_id: int, role: str, b: BrandIn) -> None:
     website = normalise_url(b.website) if b.website else None
-    c.execute("""INSERT INTO brands (workspace_id, role, name, slug, website, instagram, facebook_page, google_names, logo_url)
-                 VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)
+    c.execute("""INSERT INTO brands (workspace_id, role, name, slug, website, instagram, facebook_page, youtube, google_names, logo_url)
+                 VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
                  ON CONFLICT (workspace_id, slug) DO UPDATE SET role = EXCLUDED.role, name = EXCLUDED.name,
                    website = EXCLUDED.website, instagram = EXCLUDED.instagram, facebook_page = EXCLUDED.facebook_page,
-                   google_names = EXCLUDED.google_names, logo_url = EXCLUDED.logo_url""",
-              (ws_id, role, b.name.strip(), slugify(b.name), website, b.instagram, b.facebook_page,
+                   youtube = EXCLUDED.youtube, google_names = EXCLUDED.google_names, logo_url = EXCLUDED.logo_url""",
+              (ws_id, role, b.name.strip(), slugify(b.name), website, b.instagram, b.facebook_page, (b.youtube or "").strip() or None,
                b.google_names or [b.name.strip()], b.logo_url))
 
 
@@ -274,8 +286,9 @@ def save_setup(body: Setup, ws=Depends(auth.member_of)):
 @app.get("/api/workspaces/{slug}")
 def workspace(ws=Depends(auth.member_of)):
     with tx() as c:
-        brands = c.execute("SELECT id, role, name, slug, website, instagram, facebook_page, google_names, logo_url "
-                           "FROM brands WHERE workspace_id = %s ORDER BY role, name", (ws["id"],)).fetchall()
+        brands = c.execute("SELECT id, role, name, slug, website, instagram, facebook_page, youtube, google_names, logo_url, "
+                           "detected->>'youtube' AS youtube_found FROM brands WHERE workspace_id = %s ORDER BY role, name",
+                           (ws["id"],)).fetchall()
     return {k: ws[k] for k in ("slug", "name", "category", "countries", "regions", "languages", "calendar",
                                "sources", "status", "my_role")} | {"brands": brands}
 
@@ -573,6 +586,29 @@ def brief_pptx(ws=Depends(auth.member_of)):
     return Response(build_deck(ws, b["data"], brands),
                     media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
                     headers={"Content-Disposition": f'attachment; filename="{ws["slug"]}-brief.pptx"'})
+
+
+_research_cache: dict[int, tuple[tuple, dict]] = {}
+
+
+@app.get("/api/workspaces/{slug}/research")
+def research_tables(ws=Depends(auth.member_of)):
+    """Every research table the dashboard pages read, for every brand in the workspace, built from what the
+    collectors stored. Cached until the workspace's data changes (new or updated observations)."""
+    with tx() as c:
+        stamp = c.execute("""SELECT count(*) AS n, max(o.seen_at) AS at FROM observations o JOIN brands b ON b.id = o.brand_id
+                             WHERE b.workspace_id = %s""", (ws["id"],)).fetchone()
+        brand_stamp = c.execute("SELECT string_agg(slug || coalesce(youtube, ''), ',' ORDER BY id) AS s FROM brands WHERE workspace_id = %s",
+                                (ws["id"],)).fetchone()["s"]
+        key = (stamp["n"], stamp["at"], brand_stamp)
+        hit = _research_cache.get(ws["id"])
+        if hit and hit[0] == key:
+            return hit[1]
+        out = research.build(c, ws["id"]) | {"workspace": {"slug": ws["slug"], "name": ws["name"], "status": ws["status"]}}
+    if len(_research_cache) > 50:
+        _research_cache.clear()
+    _research_cache[ws["id"]] = (key, out)
+    return out
 
 
 @app.get("/api/health")

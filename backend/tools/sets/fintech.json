@@ -1,0 +1,26 @@
+{
+ "name": "fintech",
+ "country": "IN",
+ "note": "Pitch set. PhonePe and INDmoney left out for now (user's call, 2026-11-18). Page 103493955808514 \"Shoonya\" is a UK musician, excluded.",
+ "brands": {
+  "Navi Money": [
+   "110076520687362"
+  ],
+  "Jupiter": [
+   "110524370493863"
+  ],
+  "Jio Finance": [
+   "348697271649861"
+  ],
+  "True Balance": [
+   "700367380078530"
+  ],
+  "Jumpp": [
+   "438826845989046"
+  ],
+  "Shoonya": [
+   "114433050480215",
+   "1283162234879814"
+  ]
+ }
+}

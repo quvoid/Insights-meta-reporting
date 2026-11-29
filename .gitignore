@@ -15,3 +15,6 @@ site/dist/
 site/.astro/
 frontend/node_modules/
 frontend/dist/
+dashboard/
+vercel-demo/
+creatives/

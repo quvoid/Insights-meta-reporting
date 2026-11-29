@@ -1,0 +1,28 @@
+---
+// Home hero: one statement, one line under it, two buttons, and a line of real findings that keeps changing,
+// because the product's promise is "new things every Monday".
+const { signup } = Astro.props;
+// Real findings from the jewellers research (nine South Indian brands, data to 9 Nov 2026).
+const lines = [
+  'GRT started its Diwali ads 12 weeks out. Most rivals waited until 3.',
+  'Ads that name the price in the first 5 seconds got 716K typical views, against 503K.',
+  'Kalyan Jewellers owns “responsible and transparent”: 44 in every 100 of its ads.',
+  'Everyday creators earn 4× the engagement of film stars.',
+  'Joy Alukkas is the only jeweller offering to buy your old gold for cash.',
+];
+---
+<section class="hero" aria-labelledby="hero-h">
+  <p class="eyebrow" data-hero="eyebrow">Competitor intelligence for Indian brands</p>
+  <h1 id="hero-h" class="hero-h" data-hero="title">Your competitors’ ads, read end to end.</h1>
+  <p class="hero-p" data-hero="sub">Meta, Google, YouTube and the creators they pay. Every Monday: what changed, what it means, and what to do about it.</p>
+  <div class="hero-acts" data-hero="acts">
+    <a href={signup} class="btn btn-ink btn-lg go">Sign in<i class="arr" aria-hidden="true"></i></a>
+    <a href="/features" class="btn btn-lg">See the six views</a>
+  </div>
+  <div class="tick" data-hero="tick" aria-label="Example findings">
+    <span class="tick-k">From the research, this week</span>
+    <span class="tick-w">
+      {lines.map((l, i) => <span class="tick-l" data-i={i} aria-hidden={i === 0 ? undefined : 'true'}>{l}</span>)}
+    </span>
+  </div>
+</section>

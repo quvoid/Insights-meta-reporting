@@ -45,7 +45,18 @@ def collect_instagram(c, job):
     return run(c, job)
 
 
-COLLECTORS = {"meta": collect_meta, "google": collect_google, "instagram": collect_instagram}
+def collect_youtube(c, job):
+    from .youtube import collect_youtube as run
+    return run(c, job)
+
+
+def collect_transcripts(c, job):
+    from .transcripts import collect_transcripts as run
+    return run(c, job)
+
+
+COLLECTORS = {"meta": collect_meta, "google": collect_google, "instagram": collect_instagram,
+              "youtube": collect_youtube, "transcripts": collect_transcripts}
 
 SOURCE_INFO = {
     "meta": {"label": "Meta Ad Library", "gives": "Live ads, creator partnership ads, formats, CTAs, landing pages",
@@ -54,6 +65,10 @@ SOURCE_INFO = {
                "cannot": "Spend or impressions"},
     "instagram": {"label": "Instagram creators", "gives": "Creator collabs, engagement rate with the posts behind it, likely boosted posts",
                   "cannot": "Confirm a post was paid; boosted is an inference"},
+    "youtube": {"label": "YouTube channel", "gives": "The brand's own videos and Shorts, and which ones ran far above the channel's usual views",
+                "cannot": "Spend; far above usual means very likely promoted, not confirmed"},
+    "transcripts": {"label": "Transcripts and image text", "gives": "What the ads say: speech in YouTube, Meta and creator videos, text on image ads",
+                    "cannot": "Read music-only videos (they are marked as no speech)"},
 }
 
 __all__ = ["save_observations", "detect", "COLLECTORS", "SOURCE_INFO", "NotConnected", "RetryLater"]

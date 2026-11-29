@@ -153,3 +153,13 @@ def test_slides_export(owner, workspace):
     deck = Presentation(io.BytesIO(r.content))
     assert len(deck.slides) == 7  # title, answer, 1 finding, 2 profile slides (3 brands, 2 per slide), opportunities, method
     assert make_user("Mallory").get(f"/api/workspaces/{workspace}/brief.pptx").status_code in (403, 404)
+
+
+def test_origin_check_allows_own_host_only():
+    c = TestClient(app)
+    ok = c.post("/api/auth/login", json={"email": "x@example.com", "password": "wrongpassword1"},
+                headers={"Origin": "https://demo.trycloudflare.com", "Host": "demo.trycloudflare.com"})
+    assert ok.status_code != 403  # same address as the page: allowed (fails later on the bad password)
+    bad = c.post("/api/auth/login", json={"email": "x@example.com", "password": "wrongpassword1"},
+                 headers={"Origin": "https://evil.example", "Host": "demo.trycloudflare.com"})
+    assert bad.status_code == 403

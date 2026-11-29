@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import difflib
 import random
+import time
 from collections import Counter
 
 import httpx
@@ -119,10 +120,48 @@ async def _collect(c, brand: dict, country: str) -> dict:
     return {"page": page_name, "page_id": page_id, "ads": stored}
 
 
+async def _collect_browser(c, brand: dict, country: str) -> dict:
+    """The same collection through a real headless browser (Facebook blocks replayed queries much sooner)."""
+    from . import browser
+    page_id, page_name = brand.get("fb_page_id"), brand.get("fb_page_name")
+    if not page_id:
+        found = await browser.find_pages(brand["name"], country)
+        hint = brand.get("facebook_page") or ""
+        ranked = sorted(found, key=lambda p: (max(_relevance(p["page_name"], brand["name"]), _relevance(p["page_name"], hint)), p["ads"]),
+                        reverse=True)
+        best = ranked[0] if ranked else None
+        if not best or max(_relevance(best["page_name"], brand["name"]), _relevance(best["page_name"], hint)) < 1.0:
+            return {"page": None, "ads": 0, "note": "No Facebook advertiser page matched this brand name", "via": "browser"}
+        page_id, page_name = best["page_id"], best["page_name"]
+        c.execute("UPDATE brands SET fb_page_id = %s, fb_page_name = %s WHERE id = %s", (page_id, page_name, brand["id"]))
+    stored = 0
+    for ad in await browser.page_ads(page_id, country, settings.meta_max_ads):
+        rec = parse.normalize(ad)
+        iwi = ad.get("impressions_with_index") or {}
+        rec |= {"impressions_index": iwi.get("impressions_index"), "impressions_text": iwi.get("impressions_text"), "language": None}
+        stored += save_observations(c, brand["id"], "meta", [(rec["ad_archive_id"], rec)])
+    return {"page": page_name, "page_id": page_id, "ads": stored, "via": "browser"}
+
+
 def collect_meta(c, job) -> dict:
     brand = c.execute("SELECT * FROM brands WHERE id = %s", (job["brand_id"],)).fetchone()
     ws = c.execute("SELECT countries FROM workspaces WHERE id = %s", (job["workspace_id"],)).fetchone()
+    country = (ws["countries"] or ["IN"])[0]
     try:
-        return asyncio.run(_collect(c, brand, (ws["countries"] or ["IN"])[0]))
+        return asyncio.run(_collect(c, brand, country))
     except RateLimited as e:
-        raise RetryLater(3 * 3600, str(e)) from e
+        # Replayed queries are blocked; a browser loading the Library page usually still gets through.
+        brand = c.execute("SELECT * FROM brands WHERE id = %s", (job["brand_id"],)).fetchone()
+        res, last = None, None
+        for attempt in range(2):          # a headless browser occasionally crashes mid-load; one retry
+            try:
+                res = asyncio.run(_collect_browser(c, brand, country))
+                break
+            except Exception as be:  # noqa: BLE001
+                last = be
+                time.sleep(20)
+        if res is None:
+            raise RetryLater(3 * 3600, f"{e}; browser fallback failed too ({type(last).__name__}: {str(last)[:120]})") from last
+        if res.get("ads") or res.get("note"):
+            return res | {"note_rate_limit": str(e)}
+        raise RetryLater(3 * 3600, f"{e}; the browser saw no ads either") from e

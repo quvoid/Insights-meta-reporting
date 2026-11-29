@@ -23,7 +23,9 @@ migrate()
 
 
 @pytest.fixture(autouse=True)
-def clean():
+def clean(monkeypatch):
+    from app.config import settings
+    monkeypatch.setattr(settings, "signup_open", True)  # tests create users through sign-up; it is closed in production
     with tx() as c:
         c.execute("TRUNCATE users, workspaces, jobs, rate_limits RESTART IDENTITY CASCADE")
     yield

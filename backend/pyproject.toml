@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "argon2-cffi>=25.1.0",
+    "curl-cffi>=0.17.0",
     "email-validator>=2.3.0",
     "fastapi>=0.162.4",
     "httpx>=0.28.1",
@@ -17,6 +18,7 @@ dependencies = [
     "python-pptx>=1.0.2",
     "selectolax>=1.0.2",
     "uvicorn[standard]>=0.54.0",
+    "yt-dlp>=2025.10.22",
 ]
 
 [tool.uv]

@@ -1,47 +1,39 @@
 ---
 import Base from '../layouts/Base.astro';
-import AppShot from '../components/AppShot.astro';
-import Hero from '../mantine/Hero.jsx';
+import Hero from '../components/Hero.astro';
+import Shot from '../components/Shot.astro';
+import Story from '../components/Story.astro';
+import Statement from '../components/Statement.astro';
+import Gallery from '../components/Gallery.astro';
+import Channels from '../components/Channels.astro';
 import Cta from '../mantine/Cta.jsx';
 import { SITE, signup } from '../data/site.js';
 const schema = [
   { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE.name, url: Astro.site.href },
   { '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: SITE.name, applicationCategory: 'BusinessApplication', operatingSystem: 'Web', description: SITE.description },
 ];
-// Example creator mix by size (illustrative, matches the tile's caption).
-const tiers = [['Nano', 18], ['Micro', 34], ['Mid', 22], ['Macro', 16], ['Mega', 10]];
-const heat = [2, 3, 2, 4, 3, 5, 4, 6, 9, 7, 4, 3];
 ---
 <Base title="Competitor ad tracking for Indian brands" description={SITE.description} schema={schema}>
-  <Hero signup={signup()} />
-  <div class="in rise" style="--d:3"><AppShot /></div>
+  <div class="top-glow" aria-hidden="true"></div>
+  <div class="in">
+    <Hero signup={signup()} />
+    <figure class="shot" aria-label="The dashboard's Insights page">
+      <div class="shot-bar"><span class="shot-url">The dashboard · Insights</span><span class="shot-note">Real research, nine South Indian jewellers</span></div>
+      <Shot name="app" alt="The Insights page: the sidebar with the client and its brands, the sources it reads, and the first key learning with its numbers and what to do" width={2000} loading="eager" />
+    </figure>
+  </div>
 
   <section class="in sources" aria-label="Where the data comes from">
     <span>Reads from</span>
-    {[['meta', '#0467df', 'Meta Ad Library'], ['google', '#4285f4', 'Google Ads Transparency'], ['youtube', '#ff0000', 'YouTube'], ['instagram', '#e4405f', 'Instagram']].map(([icon, c, name]) => (
-      <b><i class="plogo" style={`--m:url(https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/${icon}.svg);background:${c}`} aria-hidden="true"></i>{name}</b>
+    {[['meta', 'Meta Ad Library'], ['google', 'Google Ads Transparency'], ['yt', 'YouTube'], ['ig', 'Instagram']].map(([k, name]) => (
+      <b><i class={`plogo ${k}`} aria-hidden="true"></i>{name}</b>
     ))}
+    <small>No spend guesses. Counts, dates, transcripts and the ads themselves.</small>
   </section>
 
-  <section class="in trio">
-    <a class="tile reveal" href="/features/meta-ad-library-tracker">
-      <div class="viz">
-        {[['Rival A', 92], ['You', 64], ['Rival B', 41], ['Rival C', 22]].map(([n, v]) => <div class={`sb${n === 'You' ? ' you' : ''}`}><span>{n}</span><i style={`width:${v}%`}></i></div>)}
-      </div>
-      <h2>Every ad they run</h2>
-      <p>Live counts, launches and formats.</p>
-    </a>
-    <a class="tile reveal" href="/features/instagram-creator-partnerships">
-      <div class="viz">{tiers.map(([t, v], i) => <div class="sb"><span>{t}</span><i style={`width:${v * 2.6}%;--i:${i}`}></i></div>)}</div>
-      <h2>Who they pay</h2>
-      <p>Every creator, and which posts got boosted.</p>
-    </a>
-    <a class="tile reveal" href="/features/google-ads-transparency">
-      <div class="viz"><div class="heat big">{heat.map((m, i) => <i style={`--o:${0.12 + m / 10};--i:${i}`} class={i === 8 ? 'peak' : ''}></i>)}</div></div>
-      <h2>When they spend</h2>
-      <p>Peaks set against your festival calendar.</p>
-    </a>
-  </section>
-
+  <Story />
+  <Statement />
+  <Gallery />
+  <Channels />
   <Cta signup={signup()} />
 </Base>

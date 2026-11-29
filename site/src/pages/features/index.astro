@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Cta from '../../mantine/Cta.jsx';
-import Features from '../../mantine/Features.jsx';
+import Demo from '../../components/Demo.astro';
 import { signup } from '../../data/site.js';
 import { FEATURES } from '../../data/features.js';
 const description = 'Track competitor ads on Meta, Google and YouTube, the Instagram creators they work with, and their regional language mix, in one weekly brief.';
@@ -9,12 +9,25 @@ const description = 'Track competitor ads on Meta, Google and YouTube, the Insta
 <Base title="Features" description={description} crumbs={[['/features', 'Features']]}>
   <div class="in">
     <header class="ph">
-      <h1>Everything your competitors run</h1>
-      <p>Six views, one weekly brief.</p>
+      <p class="eyebrow">Features</p>
+      <h1 data-hero="title">Everything your competitors run</h1>
+      <p>Six views, one weekly brief. Every number links to the ads behind it.</p>
     </header>
   </div>
-  <section class="sec in" style="padding-top:0">
-    <Features items={FEATURES} heading={2} />
+  <section class="in hub" aria-label="Features">
+    <div class="ch-grid" data-reveal-group>
+      {FEATURES.map((f) => (
+        <a href={`/features/${f.slug}`} class="ch" data-reveal>
+          <div class="ch-demo" aria-hidden="true"><Demo kind={f.demo} size="sm" /></div>
+          <div class="ch-t">
+            <span class="plogos">{f.logos.map((k) => <i class={`plogo ${k}`}></i>)}</span>
+            <h2>{f.nav}</h2>
+            <p>{f.short}</p>
+            <span class="more">Open<i class="arr" aria-hidden="true"></i></span>
+          </div>
+        </a>
+      ))}
+    </div>
   </section>
   <Cta signup={signup()} />
 </Base>

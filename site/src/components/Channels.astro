@@ -1,0 +1,24 @@
+---
+// The six views, each a door into the features silo. Platform logos, never coloured dots.
+import { FEATURES } from '../data/features.js';
+import Demo from './Demo.astro';
+---
+<section class="channels in" aria-labelledby="ch-h">
+  <header class="sec-h" data-reveal>
+    <p class="eyebrow">Six views</p>
+    <h2 id="ch-h">Everything your competitors run, one view per channel.</h2>
+  </header>
+  <div class="ch-grid" data-reveal-group>
+    {FEATURES.map((f) => (
+      <a href={`/features/${f.slug}`} class="ch" data-reveal>
+        <div class="ch-demo" aria-hidden="true"><Demo kind={f.demo} size="sm" /></div>
+        <div class="ch-t">
+          <span class="plogos">{f.logos.map((k) => <i class={`plogo ${k}`}></i>)}</span>
+          <h3>{f.nav}</h3>
+          <p>{f.short}</p>
+          <span class="more">Open<i class="arr" aria-hidden="true"></i></span>
+        </div>
+      </a>
+    ))}
+  </div>
+</section>

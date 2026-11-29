@@ -1,0 +1,16 @@
+---
+// The real view behind each feature: a screenshot of the dashboard (not a mock-up).
+// kind: meta | google | youtube | creators | regional | brief. size: lg (feature page) | sm (cards).
+import Shot from './Shot.astro';
+const { kind, size = 'lg' } = Astro.props;
+const SHOT = {
+  meta: ['meta', 'How each brand’s Facebook and Instagram ads open, against the other brands'],
+  google: ['payers', 'Who buys each brand’s Google media: its own account or agencies'],
+  youtube: ['language', 'Share of YouTube ads against share of views, by language'],
+  creators: ['creators', 'Each brand’s creator playbook: who they hire, language, what the posts show, paid push and results'],
+  regional: ['sov', 'Each brand’s share of Tamil and Telugu YouTube ad videos against its share of the views'],
+  brief: ['brief', 'The competitive brief: the answer in one paragraph and the headline numbers'],
+};
+const [name, alt] = SHOT[kind] || SHOT.brief;
+---
+<div class={`demo demo-${size}`}><Shot name={name} alt={alt} width={size === 'sm' ? 900 : 1600} /></div>

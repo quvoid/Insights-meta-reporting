@@ -3,14 +3,15 @@
 #
 #   ./prod.sh build      build the app and the public site
 #   ./prod.sh start      start Postgres (if needed), the server and the worker; waits for the health check
-#   ./prod.sh stop | restart | status | logs [server|worker|db]
+#   ./prod.sh stop | restart | reload | status | logs [server|worker|db]   (reload keeps the tunnel and its link)
 #   ./prod.sh check      smoke-test every kind of route
+#   ./prod.sh share      open a public https link through a Cloudflare quick tunnel (unshare stops it)
 #
 # PORT (default 5180) and WORKERS (default 4) can be set in the environment.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 BE="$ROOT/backend"; SITE="$ROOT/site"; RUN="$ROOT/run"; LOGS="$RUN/logs"
-DASH="${RB_DATA_DIR:-$HOME/Downloads/AdTrack/client-dashboard}"
+DASH="${RB_DATA_DIR:-$ROOT/dashboard}"
 PORT="${PORT:-5180}"; WORKERS="${WORKERS:-4}"
 URL="http://localhost:$PORT"
 mkdir -p "$LOGS"
@@ -61,12 +62,13 @@ stop_one() {
   kill -KILL -- "-$pid" 2>/dev/null || true
   rm -f "$RUN/$1.pid"; say "stopped $1"
 }
-stop() { stop_one worker; stop_one server; [[ "${1:-}" == all ]] && stop_one db || true; }
+stop() { stop_one tunnel; stop_one worker; stop_one server; [[ "${1:-}" == all ]] && stop_one db || true; }
 
 status() {
   for n in server worker; do
     if p=$(pidof_ $n); then say "$n: running (pid $p)"; else say "$n: stopped"; fi
   done
+  if p=$(pidof_ tunnel); then say "tunnel: running (pid $p) $(cat "$RUN/public-url" 2>/dev/null)"; else say "tunnel: off"; fi
   if p=$(pidof_ db); then say "db: running (pid $p)"; elif db_up; then say "db: running (started outside this script)"; else say "db: stopped"; fi
   curl -fsS "$URL/api/health" >/dev/null 2>&1 && say "health: ok at $URL" || say "health: not answering at $URL"
 }
@@ -76,21 +78,39 @@ check() {
   t() { local code; code=$(curl -s -o /dev/null -w '%{http_code}' "$URL$1"); if [[ "$code" == "$2" ]]; then say "ok   $1 → $code"; else say "FAIL $1 → $code (wanted $2)"; fail=1; fi; }
   t / 200; t /features/ 200; t /features/meta-ad-library-tracker/ 200; t /robots.txt 200; t /sitemap-index.xml 200
   t /nope-public-404 200   # app route: React shows its own not-found
-  t /app 200; t /login 200; t /logos/grt.jpg 200; t /insights.js 200
+  t /app 200; t /login 200; t /logos/grt.jpg 200; t /insights.js 401   # client data needs a sign-in; logos stay public
   t /api/health 200; t /api/me 401; t /api/session 200
   local js; js=$(grep -o '/assets/[^"]*\.js' "$DASH/build/index.html" | head -1)
   curl -s -D - -o /dev/null "$URL$js" | grep -qi 'immutable' && say "ok   app assets cached for a year" || { say "FAIL asset caching"; fail=1; }
-  curl -s -D - -o /dev/null -H 'Range: bytes=0-99' "$URL/media/$(ls "$DASH/media" | grep -m1 '\.mp4$')" | grep -q ' 206' && say "ok   video seeking (206)" || { say "FAIL video ranges"; fail=1; }
+  curl -s -D - -o /dev/null -H 'Range: bytes=0-99' "$URL/logos/grt.jpg" | grep -q ' 206' && say "ok   byte ranges (video seeking) (206)" || { say "FAIL byte ranges"; fail=1; }
   curl -s -D - -o /dev/null -H 'Accept-Encoding: gzip' "$URL/" | grep -qi 'content-encoding: gzip' && say "ok   gzip on pages" || { say "FAIL gzip"; fail=1; }
   curl -sI "$URL/" | grep -qi 'content-security-policy' && say "ok   security headers" || { say "FAIL security headers"; fail=1; }
   return $fail
 }
 
+share() {
+  curl -fsS "$URL/api/health" >/dev/null 2>&1 || start
+  command -v cloudflared >/dev/null || { say "cloudflared isn't installed"; exit 1; }
+  if ! pidof_ tunnel >/dev/null; then
+    : >"$LOGS/tunnel.log"
+    launch tunnel "exec cloudflared tunnel --no-autoupdate --url http://localhost:$PORT"
+  fi
+  for _ in $(seq 60); do
+    link=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' "$LOGS/tunnel.log" | tail -1 || true)
+    [[ -n "$link" ]] && { echo "$link" >"$RUN/public-url"; say "public link: $link"; say "(works while this laptop is on and the tunnel runs; the link changes if the tunnel restarts)"; return; }
+    sleep 1
+  done
+  say "no link yet; see run/logs/tunnel.log"; exit 1
+}
+
 case "${1:-}" in
+  share) share ;;
+  unshare) stop_one tunnel; rm -f "$RUN/public-url" ;;
   build) build ;;
   start) start ;;
   stop) stop "${2:-}" ;;
-  restart) stop; start ;;
+  reload) stop_one worker; stop_one server; start ;;  # new code, same tunnel and link
+  restart) had_tunnel=$(pidof_ tunnel >/dev/null && echo 1 || true); stop; start; [[ -n "$had_tunnel" ]] && share || true ;;  # keep sharing if it was on
   status) status ;;
   logs) tail -n 80 -f "$LOGS/${2:-server}.log" ;;
   check) check ;;

@@ -1,0 +1,24 @@
+---
+// "How it works" as a scroll story: three beats on the left, the real dashboard on the right, changing as you scroll.
+// Pinned by GSAP on wide screens; on phones each beat sits above its picture.
+import Shot from './Shot.astro';
+const beats = [
+  ['We read every ad.', 'Not counted, read. Transcripts, on-screen text and captions from YouTube, Meta and creators, in Tamil, Telugu, Hindi and English. Then we see which brand owns which message.', 'messages', 'Who owns which message: each card names the brand, how often it says it, and a real quote'],
+  ['We notice what changed.', 'Who started their festival ads first, which agency buys their media, which creators they pay. Dated, sourced, in order.', 'festival', 'Festival timing: every ad naming Diwali in the 120 days before it, brand by brand'],
+  ['You get what to do.', 'Every finding comes with the takeaway, two numbers, the full comparison, what to do, and the ads behind it.', 'learning', 'A key learning: the takeaway, the numbers, what to do and real examples'],
+];
+---
+<section class="story in" aria-labelledby="story-h">
+  <header class="sec-h" data-reveal>
+    <p class="eyebrow">How it works</p>
+    <h2 id="story-h">We read the ads. You read one page.</h2>
+  </header>
+  <div class="story-in">
+    {beats.map(([h, p, shot, alt], i) => (
+      <div class="pair">
+        <div class="beat" data-beat={i}><span class="beat-n">{String(i + 1).padStart(2, '0')}</span><h3>{h}</h3><p>{p}</p></div>
+        <div class="stage" data-stage={i}><figure class="st-real"><Shot name={shot} alt={alt} width={1500} /></figure></div>
+      </div>
+    ))}
+  </div>
+</section>

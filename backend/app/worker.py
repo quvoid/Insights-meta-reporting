@@ -7,7 +7,10 @@ Job kinds:
 """
 import json
 import logging
+import os
 import signal
+import socket
+import threading
 import time
 import traceback
 
@@ -18,6 +21,8 @@ from .db import pool, tx
 
 log = logging.getLogger("worker")
 stop = False
+HOST = socket.gethostname()
+WHO = f"{HOST}:{os.getpid()}"
 
 
 def _detect(c, job):
@@ -28,16 +33,17 @@ def _detect(c, job):
     # Fill only blanks: never overwrite what a person typed.
     c.execute("""UPDATE brands SET detected = %s,
                    instagram = COALESCE(instagram, %s), facebook_page = COALESCE(facebook_page, %s),
-                   logo_url = COALESCE(logo_url, %s)
+                   logo_url = COALESCE(logo_url, %s), youtube = COALESCE(youtube, %s)
                  WHERE id = %s""",
-              (json.dumps(d), d["instagram"], d["facebook_page"], d["logo_url"], b["id"]))
+              (json.dumps(d), d["instagram"], d["facebook_page"], d["logo_url"], d.get("youtube"), b["id"]))
     return d
 
 
 def _build_brief(c, job):
     ws = job["workspace_id"]
+    # Transcripts fill in after the brief: the brief only needs the ads themselves.
     pending = c.execute("SELECT count(*) n FROM jobs WHERE workspace_id = %s AND kind LIKE 'collect:%%' "
-                        "AND status IN ('queued','running')", (ws,)).fetchone()["n"]
+                        "AND kind <> 'collect:transcripts' AND status IN ('queued','running')", (ws,)).fetchone()["n"]
     if pending:
         jobqueue.enqueue(c, "build_brief", workspace_id=ws, delay_s=20)
         return {"waiting_for": pending}
@@ -61,7 +67,7 @@ def handle(c, job):
 
 def run_once() -> bool:
     with tx() as c:
-        job = jobqueue.claim(c)
+        job = jobqueue.claim(c, WHO)
     if not job:
         return False
     try:
@@ -102,13 +108,40 @@ def schedule_refreshes() -> int:
     return len(due)
 
 
+def housekeeping() -> dict:
+    """Keeps the tables from growing without bound: expired sessions, old rate-limit windows, finished jobs
+    older than 30 days, and draft briefs beyond the newest 12 per workspace (approved ones are kept)."""
+    with tx() as c:
+        n = {"sessions": c.execute("DELETE FROM sessions WHERE expires_at < now()").rowcount,
+             "rate_limits": c.execute("DELETE FROM rate_limits WHERE window_start < now() - interval '1 day'").rowcount,
+             "jobs": c.execute("DELETE FROM jobs WHERE status IN ('done','failed','skipped') AND finished_at < now() - interval '30 days'").rowcount,
+             "briefs": c.execute("""DELETE FROM briefs b USING (
+                                      SELECT id, row_number() OVER (PARTITION BY workspace_id ORDER BY id DESC) AS rn FROM briefs) r
+                                    WHERE r.id = b.id AND r.rn > 12 AND b.status <> 'approved'""").rowcount}
+    return n
+
+
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     signal.signal(signal.SIGTERM, lambda *_: globals().__setitem__("stop", True))
     pool.open()
     with tx() as c:
-        n = jobqueue.requeue_stale(c)
-    log.info("worker up (requeued %d stale jobs)", n)
+        n = jobqueue.requeue_stale(c) + jobqueue.requeue_orphans(c, HOST)
+    log.info("worker up (requeued %d stale jobs), %d job threads", n, settings.worker_threads)
+
+    def loop():
+        while not stop:
+            try:
+                busy = run_once()
+            except Exception as e:  # noqa: BLE001  (a database blip must not kill the thread)
+                log.warning("job loop error: %s", e)
+                busy = False
+            if not busy:
+                time.sleep(settings.worker_poll_seconds)
+
+    threads = [threading.Thread(target=loop, name=f"jobs-{i}", daemon=True) for i in range(max(1, settings.worker_threads))]
+    for t in threads:
+        t.start()
     last_sched = 0.0
     while not stop:
         if time.time() - last_sched > 3600:
@@ -117,10 +150,14 @@ def main():
                 n = schedule_refreshes()
                 if n:
                     log.info("scheduled %d weekly refreshes", n)
+                gone = housekeeping()
+                if any(gone.values()):
+                    log.info("housekeeping removed %s", gone)
             except Exception as e:  # noqa: BLE001
                 log.warning("refresh scheduling failed: %s", e)
-        if not run_once():
-            time.sleep(settings.worker_poll_seconds)
+        time.sleep(settings.worker_poll_seconds)
+    for t in threads:
+        t.join(timeout=30)
 
 
 if __name__ == "__main__":

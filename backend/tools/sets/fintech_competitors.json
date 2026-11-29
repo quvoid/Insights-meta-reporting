@@ -1,0 +1,24 @@
+{
+ "name": "fintech-competitors",
+ "country": "IN",
+ "note": "jUMPP competitor list (client sheet 1fq1ZnSk..., 20 Nov 2026). Main brand page only. Not found in the Ad Library: CASHe, Buddy Loan, Oportun, Money Manager (Realbyte).",
+ "brands": {
+  "Payments|Kiwi": ["115835434904381"], "Payments|MobiKwik": ["125734529452"], "Payments|slice": ["1489405174696155"],
+  "Payments|Fi Money": ["376129468922712"], "Payments|Ola Money": ["715423431896632"], "Payments|CRED": ["435049543697636"],
+  "Payments|FamApp by Trio": ["505696166869354"], "Payments|Paytm": ["137725316293048"], "Payments|PhonePe": ["1015973098467408"],
+  "Payments|JioFinance": ["348697271649861"],
+  "Saving|Fello": ["513163095211118"], "Saving|Bachatt": ["602343562955394"], "Saving|Jar": ["100735822017472"],
+  "Saving|Gullak": ["104829972281146"], "Saving|Bright DiGi Gold": ["100778012639060"], "Saving|My Digi Gold": ["110077798045657"],
+  "Saving|Fold Money": ["1177767088762962"], "Saving|Mojek Money": ["100314615915680"], "Saving|Monefy": ["632478933465457"],
+  "Saving|Wallet (BudgetBakers)": ["1374735352855356"], "Saving|Goodbudget": ["177194030665"],
+  "Insurance|Ditto Insurance": ["105889767958993"], "Insurance|InsuranceDekho": ["362265937686333"], "Insurance|RenewBuy": ["394612573997383"],
+  "Insurance|Coverfox": ["187113324800227"], "Insurance|ACKO": ["698479763654869"], "Insurance|Digit Insurance": ["1301987136565686"],
+  "Insurance|Policybazaar": ["121863964566067"], "Insurance|Care Health Insurance": ["221546431385561"],
+  "Investment|5paisa": ["634438273363526"], "Investment|Angel One": ["230698941006"], "Investment|Zerodha Kite": ["152751141403042"],
+  "Investment|StockGro": ["104455917973014"], "Investment|Univest": ["100391482646475"], "Investment|ET Money": ["870195576363841"],
+  "Investment|INDmoney": ["315989229198579"], "Investment|Wealthfront": ["160173207331937"],
+  "Lending|Kissht": ["1599502840289388"], "Lending|MoneyView": ["401419066673564"], "Lending|Navi": ["110076520687362"],
+  "Lending|mPokket": ["104957849139311"], "Lending|MoneyTap (Freo)": ["107953324835258"], "Lending|Axio": ["418132061623694"],
+  "Lending|Shriram Finance": ["107563630952230"]
+ }
+}

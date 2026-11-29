@@ -19,6 +19,7 @@ from urllib.parse import urlparse
 import logging
 
 import httpx
+from curl_cffi import requests as cffi
 
 from . import RetryLater, save_observations
 
@@ -27,11 +28,13 @@ BASE = "https://adstransparency.google.com"
 HEADERS = {"content-type": "application/x-www-form-urlencoded",
            "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
            "origin": BASE, "referer": f"{BASE}/"}
-FORMAT = {1: "image", 2: "text", 3: "video"}
+FORMAT = {1: "text", 2: "image", 3: "video"}   # field "4", per Google's own "Format:" label
 IMG_SRC = re.compile(r'src="([^"]+)"')
 YT_ID = re.compile(r'(?:youtube\.com/(?:embed/|watch\?v=)|ytimg\.com/vi/|video_?id["\':= ]+)["\']?([\w-]{11})')
-MAX_CREATIVES = 3000
-MAX_VIDEOS = 200
+NO_CAP = 10**9   # collect everything: the listing, every video embed and every text preview
+MAX_CREATIVES = NO_CAP
+MAX_VIDEOS = NO_CAP
+MAX_TEXT = NO_CAP
 
 # Unicode blocks -> language label. Devanagari covers Hindi and Marathi; we say "Hindi/Marathi".
 SCRIPTS = [((0x0B80, 0x0BFF), "Tamil"), ((0x0C00, 0x0C7F), "Telugu"), ((0x0C80, 0x0CFF), "Kannada"),
@@ -68,14 +71,21 @@ def parse_creative(rec: dict) -> dict:
 def list_creatives(domain: str) -> list[dict]:
     payload = {"2": 100, "3": {"12": {"1": domain, "2": True}}, "7": {"1": 1, "2": 0, "3": 2840}}
     out: dict[str, dict] = {}
-    with httpx.Client(headers=HEADERS, timeout=30) as c:
+    # Google sends plain HTTP clients (httpx/curl TLS fingerprint) to its google.com/sorry captcha with a 302;
+    # a current-Chrome TLS fingerprint (curl_cffi impersonate="chrome") gets the same answers a browser does.
+    with cffi.Session(impersonate="chrome", timeout=30) as c:
+        c.get(f"{BASE}/")
         while len(out) < MAX_CREATIVES:
-            r = c.post(f"{BASE}/anji/_/rpc/SearchService/SearchCreatives?authuser=",
-                       content="f.req=" + urllib.parse.quote(json.dumps(payload, separators=(",", ":"))))
-            if r.status_code == 429 or r.status_code >= 500:
+            r = c.post(f"{BASE}/anji/_/rpc/SearchService/SearchCreatives?authuser=", allow_redirects=False,
+                       headers={k: v for k, v in HEADERS.items() if k != "user-agent"},
+                       data="f.req=" + urllib.parse.quote(json.dumps(payload, separators=(",", ":"))))
+            if r.status_code in (301, 302, 429) or r.status_code >= 500:
                 raise RetryLater(1800, f"Google Ads Transparency throttled the listing (HTTP {r.status_code})")
             r.raise_for_status()
-            d = r.json()
+            try:
+                d = r.json()
+            except ValueError as e:   # Google sometimes answers with an error page instead of data
+                raise RetryLater(600, "Google Ads Transparency sent a page that isn't data; trying again shortly") from e
             for rec in d.get("1", []):
                 x = parse_creative(rec)
                 out[x["creative_id"]] = x
@@ -108,12 +118,53 @@ def _yt_meta(client: httpx.Client, vid: str) -> dict:
 
     def g(p):
         m = re.search(p, s)
-        return json.loads('"' + m.group(1) + '"') if m else None
+        if not m:
+            return None
+        try:
+            return json.loads('"' + m.group(1) + '"')
+        except ValueError:            # a quote inside a title cuts the match short; keep the raw text
+            return m.group(1)
     title = html.unescape(g(r'"title":\{"runs":\[\{"text":"(.*?)"\}') or g(r'<meta name="title" content="(.*?)"') or "")
     desc = g(r'"shortDescription":"(.*?)","') or ""
     return {"id": vid, "title": title, "views": int(g(r'"viewCount":"(\d+)"') or 0) or None,
             "length_s": int(g(r'"lengthSeconds":"(\d+)"') or 0) or None, "published": g(r'"publishDate":"(.*?)"'),
-            "channel": g(r'"ownerChannelName":"(.*?)"'), "language": script_language(title + " " + desc)}
+            "channel": g(r'"ownerChannelName":"(.*?)"'), "channel_url": g(r'"ownerProfileUrl":"(.*?)"'),
+            "language": script_language(title + " " + desc)}
+
+
+SHOP = re.compile(r"^-?\d{1,2}%$|\[Price\]|^₹|^Rs\.?\s?\d")
+MAPS = re.compile(r"\bdirections\b|\bopen now\b|\b\d+(\.\d)?\s?km\b|google\.com/maps|maps\.google", re.I)
+
+
+def text_ad(client: httpx.Client, embed: str) -> dict:
+    """Headline, description and landing page of a search / shopping / Maps ad, read from Google's own preview.
+
+    The preview script carries the rendered ad: each line of copy sits in its own <div>, and the click URL
+    carries the landing page as adurl=. No OCR, so no garbled text and no error pages read as ads."""
+    try:
+        r = client.get(embed)
+    except httpx.HTTPError:
+        return {}
+    if r.status_code == 429:
+        raise RetryLater(1800, "Google throttled the ad previews")
+    if r.status_code != 200:
+        return {}
+    s = _decode(r.text)
+    parts = []
+    for b in re.findall(r"<div[^>]*>(.*?)</div>", s, re.S):
+        t = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", b))).strip()
+        if t and len(t) > 1 and not re.search(r"[{};=]|function|\bvar\b", t) and t not in parts:
+            parts.append(t)
+    land = re.search(r"adurl=([^\"&\\]+)", s)
+    landing = urllib.parse.unquote(land.group(1)) if land else None
+    parts = [re.sub(r"\s+Open$", "", p) for p in parts]          # the sitelink button's label
+    copy = [p for p in parts if not SHOP.search(p) and not re.fullmatch(r"(www\.)?[\w-]+(\.[\w-]+)+(/\S*)?", p)]
+    kind = ("maps" if MAPS.search(" ".join(parts) + " " + (landing or "")) else
+            "shopping" if any(SHOP.search(p) for p in parts) else "search")
+    offer = next((p for p in parts if re.fullmatch(r"-?\d{1,2}%", p)), None)
+    return {"headline": copy[0] if copy else "", "description": " ".join(copy[1:3]) if len(copy) > 1 else "",
+            "copy": parts[:8], "landing": landing, "kind": kind if parts else None,
+            "price_cut": offer.lstrip("-") if offer else None}
 
 
 def collect_google(c, job) -> dict:
@@ -130,9 +181,12 @@ def collect_google(c, job) -> dict:
             r["youtube_ids"] = ids
         all_ids = sorted({i for r in vids for i in r.get("youtube_ids", [])})
         meta = dict(zip(all_ids, ex.map(lambda v: _yt_meta(h, v), all_ids)))
+        texts = [r for r in rows if r["format"] == "text" and r["embed_url"]][:MAX_TEXT]
+        for r, t in zip(texts, ex.map(lambda r: text_ad(h, r["embed_url"]), texts)):
+            r.update(t)
     for r in rows:
         r["youtube"] = [meta[i] for i in r.get("youtube_ids", []) if i in meta]
         r["language"] = next((y["language"] for y in r["youtube"] if y.get("language")), None)
     save_observations(c, brand["id"], "google", [(r["creative_id"], r) for r in rows])
-    return {"domain": domain, "creatives": len(rows), "videos": len(all_ids),
+    return {"domain": domain, "creatives": len(rows), "videos": len(all_ids), "text_read": sum(1 for r in texts if r.get("headline")),
             "advertisers": len({r["advertiser_name"] for r in rows})}

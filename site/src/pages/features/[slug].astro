@@ -3,6 +3,7 @@
 import Base from '../../layouts/Base.astro';
 import Cta from '../../mantine/Cta.jsx';
 import Faq from '../../mantine/Faq.jsx';
+import Demo from '../../components/Demo.astro';
 import { FEATURES } from '../../data/features.js';
 import { signup } from '../../data/site.js';
 export function getStaticPaths() { return FEATURES.map((f) => ({ params: { slug: f.slug }, props: { f } })); }
@@ -13,28 +14,43 @@ const siblings = FEATURES.filter((x) => x.slug !== f.slug);
 ---
 <Base title={f.title} description={f.description} crumbs={[['/features', 'Features'], [`/features/${f.slug}`, f.nav]]} schema={schema}>
   <div class="in">
-    <header class="ph">
-      <h1>{f.h1}</h1>
+    <header class="ph ph-feat">
+      <p class="eyebrow"><span class="plogos">{f.logos.map((k) => <i class={`plogo ${k}`} aria-hidden="true"></i>)}</span>{f.nav}</p>
+      <h1 data-hero="title">{f.h1}</h1>
       <p>{f.intro}</p>
-      <div class="acts"><a href={signup()} class="btn btn-ink btn-lg">Start free</a></div>
+      <div class="acts"><a href={signup()} class="btn btn-ink btn-lg go">Sign in<i class="arr" aria-hidden="true"></i></a><a href="/features" class="btn btn-lg">All six views</a></div>
     </header>
+    <figure class="fdemo" data-reveal aria-label={`Example of the ${f.nav} view`}>
+      <Demo kind={f.demo} size="lg" />
+      <figcaption>Example data. In the app every number opens the real ads behind it, with links.</figcaption>
+    </figure>
   </div>
-  <section class="sec in" style="padding-top:8px" aria-labelledby="see">
-    <header><h2 id="see">What you see</h2></header>
-    <div class="points">
-      {f.points.map(([h, p], i) => <div class="reveal" style={`--i:${i}`}><h3>{h}</h3><p>{p}</p></div>)}
-    </div>
-    {f.limits && <p class="note"><b>What it can’t show.</b> {f.limits}</p>}
+
+  <section class="sec in" aria-labelledby="asks">
+    <header class="sec-h" data-reveal><h2 id="asks">Questions it answers</h2></header>
+    <ol class="asks" data-reveal-group>{f.asks.map((q) => <li data-reveal>{q}</li>)}</ol>
   </section>
+
+  <section class="sec in" aria-labelledby="see">
+    <header class="sec-h" data-reveal><h2 id="see">What you see</h2></header>
+    <div class="points" data-reveal-group>
+      {f.points.map(([h, p]) => <div data-reveal><h3>{h}</h3><p>{p}</p></div>)}
+    </div>
+    {f.limits && <p class="note" data-reveal><b>What it can’t show.</b> {f.limits}</p>}
+  </section>
+
   {f.faq.length > 0 && (
     <section class="sec in" aria-labelledby="faq">
-      <header><h2 id="faq">Questions</h2></header>
+      <header class="sec-h" data-reveal><h2 id="faq">Questions</h2></header>
       <Faq client:load items={f.faq} />
     </section>
   )}
-  <section class="sec in" aria-labelledby="more" style="padding-bottom:0">
-    <header><h2 id="more" style="font-size:20px">More features</h2></header>
-    <nav class="siblings" aria-labelledby="more">{siblings.map((s) => <a href={`/features/${s.slug}`}>{s.nav}</a>)}</nav>
+
+  <section class="sec in" aria-labelledby="more">
+    <header class="sec-h" data-reveal><h2 id="more">The other views</h2></header>
+    <nav class="sibs" aria-labelledby="more" data-reveal-group>
+      {siblings.map((s) => <a href={`/features/${s.slug}`} data-reveal><span class="plogos">{s.logos.map((k) => <i class={`plogo ${k}`} aria-hidden="true"></i>)}</span><b>{s.nav}</b><span>{s.short}</span></a>)}
+    </nav>
   </section>
   <Cta signup={signup()} />
 </Base>

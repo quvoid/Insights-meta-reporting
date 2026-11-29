@@ -1,6 +1,6 @@
 """Import the South India jewellery research from the Schbang dashboard as a RivalBrief workspace.
 
-    uv run python tools/import_dashboard.py <owner email> [--dashboard ~/Downloads/AdTrack/client-dashboard]
+    uv run python tools/import_dashboard.py <owner email> [--dashboard ~/Desktop/rivalbrief/dashboard]
                                                          [--google ~/Downloads/All_Brands_Google_Ads.xlsx]
 
 Reads the dashboard's generated files (never writes to them) and maps every row into the shapes
@@ -140,7 +140,7 @@ def real_lang(v):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("owner_email")
-    ap.add_argument("--dashboard", default="~/Downloads/AdTrack/client-dashboard")
+    ap.add_argument("--dashboard", default="~/Desktop/rivalbrief/dashboard")
     ap.add_argument("--google", default="~/Downloads/All_Brands_Google_Ads.xlsx")
     a = ap.parse_args()
     dash = Path(a.dashboard).expanduser()

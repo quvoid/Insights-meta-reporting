@@ -1,0 +1,27 @@
+---
+// "What you get": real views from the dashboard, each with the question it answers. No mock-ups.
+import Shot from './Shot.astro';
+const tiles = [
+  ['price', 'wide', 'When the price lands', 'The second each ad first names a price, one tick per ad. Ads that say it in the first five seconds got more views.'],
+  ['map', '', 'Heart or wallet', 'Who sells on feeling and who sells on offers, with every brand placed on one map.'],
+  ['creators', 'wide', 'Each brand’s creator playbook', 'Who they hire, in which language, what the posts show, how hard they push them, and what it gets.'],
+  ['kinds', '', 'What each kind of creator delivers', 'Stars buy reach; everyday creators earn engagement. Read against each creator’s own usual.'],
+  ['payers', 'wide', 'Who buys their media', 'The agencies behind every rival’s Google ads, account by account.'],
+  ['evidence', '', 'Proof on every number', 'Click any number and the ads behind it open, each linked to the original.'],
+];
+---
+<section class="gal in" aria-labelledby="gal-h">
+  <header class="sec-h" data-reveal>
+    <p class="eyebrow">What you get</p>
+    <h2 id="gal-h">Real views from the dashboard.</h2>
+    <p>Nothing here is a mock-up. These are the pages a strategist opens in a client meeting, built from nine South Indian jewellers’ ads.</p>
+  </header>
+  <div class="gal-g" data-reveal-group>
+    {tiles.map(([name, w, h, p]) => (
+      <figure class={`gal-t ${w}`} data-reveal>
+        <div class="gal-i"><Shot name={name} alt={h} width={w ? 1600 : 1000} /></div>
+        <figcaption><h3>{h}</h3><p>{p}</p></figcaption>
+      </figure>
+    ))}
+  </div>
+</section>

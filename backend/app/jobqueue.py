@@ -7,13 +7,16 @@ import json
 from psycopg import Connection
 
 CLAIM = """
-UPDATE jobs SET status = 'running', attempts = attempts + 1, started_at = now(), error = NULL
+UPDATE jobs SET status = 'running', attempts = attempts + 1, started_at = now(), error = NULL, claimed_by = %(who)s
 WHERE id = (
   SELECT id FROM jobs
   WHERE status = 'queued' AND run_after <= now()
-    -- one Facebook / Instagram scrape at a time across all workers: both rate-limit per session
-    AND NOT (kind IN ('collect:meta', 'collect:instagram')
-             AND EXISTS (SELECT 1 FROM jobs r WHERE r.status = 'running' AND r.kind = jobs.kind))
+    -- one Facebook / Instagram scrape, and one Groq reader, at a time across all workers: all rate-limit per account
+    AND NOT (kind IN ('collect:meta', 'collect:instagram', 'collect:transcripts')
+             AND (EXISTS (SELECT 1 FROM jobs r WHERE r.status = 'running' AND r.kind = jobs.kind)
+                  -- two claimers at the same instant can't both see "none running": the first takes this
+                  -- kind's lock until its claim commits, the other skips the kind (never waits)
+                  OR NOT pg_try_advisory_xact_lock(hashtext(jobs.kind))))
   ORDER BY run_after, id
   FOR UPDATE SKIP LOCKED
   LIMIT 1
@@ -32,8 +35,8 @@ def enqueue(c: Connection, kind: str, workspace_id: int | None = None, brand_id:
     return row["id"]
 
 
-def claim(c: Connection):
-    return c.execute(CLAIM).fetchone()
+def claim(c: Connection, who: str | None = None):
+    return c.execute(CLAIM, {"who": who}).fetchone()
 
 
 def finish(c: Connection, job_id: int, status: str, result=None, error: str | None = None):
@@ -54,3 +57,19 @@ def requeue_stale(c: Connection, minutes: int = 30) -> int:
     """Jobs left 'running' by a crashed worker go back to the queue."""
     return c.execute("UPDATE jobs SET status = 'queued' WHERE status = 'running' "
                      "AND started_at < now() - make_interval(mins => %s)", (minutes,)).rowcount
+
+
+def requeue_orphans(c: Connection, host: str) -> int:
+    """Running jobs claimed by a process on this host that no longer exists (killed by a reload) go back to the queue."""
+    import os
+    n = 0
+    for r in c.execute("SELECT id, claimed_by FROM jobs WHERE status = 'running' AND claimed_by LIKE %s", (host + ":%",)).fetchall():
+        try:
+            os.kill(int(r["claimed_by"].rsplit(":", 1)[1]), 0)
+            continue                      # still alive: another worker on this host owns it
+        except (ProcessLookupError, ValueError):
+            pass
+        except PermissionError:
+            continue
+        n += c.execute("UPDATE jobs SET status = 'queued', attempts = GREATEST(attempts - 1, 0) WHERE id = %s", (r["id"],)).rowcount
+    return n

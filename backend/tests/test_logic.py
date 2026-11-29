@@ -26,7 +26,7 @@ def test_script_language():
 def test_boost_and_tiers():
     prof = {"baseline_median_views": 1000, "baseline_like_rate": 0.05}
     assert boost_class({"views": 5000, "likes": 50}, prof) == "Likely boosted"
-    assert boost_class({"views": 5000, "likes": 400}, prof) == "Viral organic"
+    assert boost_class({"views": 5000, "likes": 400}, prof) == "Organic outperformance"   # the skill's label (was "Viral organic")
     assert boost_class({"views": 900, "likes": 40}, prof) == "Organic"
     assert boost_class({"views": 900, "likes": 40}, {}) == "Unknown"
     assert [tier(x) for x in (5_000, 20_000, 60_000, 200_000, 2_000_000, None)] == ["Nano", "Micro", "Mid", "Macro", "Mega", None]

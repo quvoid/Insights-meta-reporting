@@ -1,0 +1,16 @@
+---
+// A real screenshot of the dashboard, in the visitor's own colour scheme (light or dark).
+// The PNGs come from backend/tools/site_shots.py; Astro turns them into WebP at build time.
+import { getImage } from 'astro:assets';
+const { name, alt, width = 1400, loading = 'lazy', class: cls = '' } = Astro.props;
+const files = import.meta.glob('../assets/shots/*.png', { eager: true });
+const light = files[`../assets/shots/${name}-light.png`]?.default;
+const dark = files[`../assets/shots/${name}-dark.png`]?.default;
+if (!light) throw new Error(`No screenshot "${name}": run backend/tools/site_shots.py`);
+const L = await getImage({ src: light, format: 'webp', width, quality: 84 });
+const D = dark ? await getImage({ src: dark, format: 'webp', width, quality: 84 }) : null;
+---
+<picture class={`real ${cls}`}>
+  {D && <source media="(prefers-color-scheme: dark)" srcset={D.src} type="image/webp" />}
+  <img src={L.src} alt={alt} width={L.attributes.width} height={L.attributes.height} loading={loading} decoding="async" />
+</picture>
