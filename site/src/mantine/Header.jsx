@@ -17,7 +17,7 @@ function Inner({ path, login, signup }) {
           ))}
         </Group>
         <Group gap="sm" ml="auto" visibleFrom="sm">
-          <Button component="a" href={login}>Sign in</Button>
+          <Button component="a" href={login}>Open dashboard</Button>
         </Group>
         <Burger opened={open} onClick={toggle} hiddenFrom="sm" ml="auto" size="sm" aria-label="Open menu" />
       </Container>
@@ -25,7 +25,7 @@ function Inner({ path, login, signup }) {
         <Stack gap="md">
           <Anchor href="/" fz="lg" c="var(--mantine-color-text)">Home</Anchor>
           {LINKS.map(([href, label]) => <Anchor key={href} href={href} fz="lg" c="var(--mantine-color-text)">{label}</Anchor>)}
-          <Button component="a" href={login} size="md">Sign in</Button>
+          <Button component="a" href={login} size="md">Open dashboard</Button>
         </Stack>
       </Drawer>
     </header>

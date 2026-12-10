@@ -36,7 +36,7 @@ LOGOS = Path(os.environ.get("RB_LOGOS_DIR", HOME / "Desktop/rivalbrief/frontend/
 
 PUBLIC = re.compile(r"^/($|features(/|$)|legal(/|$)|_astro/|robots\.txt$|sitemap[^/]*\.xml$|favicon\.svg$)")
 DATA_FILES = {"/data.js", "/ig.js", "/insights.js", "/summary.js", "/regional.js"}
-DATA_DIRS = ("/media/", "/lookups/", "/regional-data/", "/raw-transcripts/", "/transcripts/")
+DATA_DIRS = ("/media/", "/lookups/", "/regional-data/", "/raw-transcripts/", "/transcripts/", "/projects/")
 
 # Client research (ads, transcripts, creators, media) is only for signed-in people. The session cookie is
 # checked against the sessions table, with each good token remembered for a minute so a page full of

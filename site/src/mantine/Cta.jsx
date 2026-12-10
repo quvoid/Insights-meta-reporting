@@ -13,7 +13,7 @@ export default function Cta({ signup, line = 'Get your first brief this week.' }
               <Title order={2} fz={{ base: 24, sm: 32 }} lts="-.03em">{line}</Title>
               <Text c="dimmed" mt={6}>Free during early access.</Text>
             </div>
-            <Button component="a" href={signup} size="lg" rightSection={<IconArrowRight size={18} />} className="go">Sign in</Button>
+            <Button component="a" href={signup} size="lg" rightSection={<IconArrowRight size={18} />} className="go">Open dashboard</Button>
           </Group>
         </Paper>
       </Container>

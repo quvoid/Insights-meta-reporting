@@ -333,3 +333,18 @@ Any brand added on the website gets the full research dashboard; nothing is scra
 - Regional tab opens with "Regional players vs major players" (RegVsMajor): each side = average of its brands; local vs national
   festivals (LOCAL_FEST / NAT_FEST), local vs national stars, made in the language vs dubbed are always shown.
 - Overview has "Who is biggest in each market" (top 3 per state + GRT's rank), same market rule as By market.
+- Permanent public link (30 Nov 2026): Tailscale Funnel, https://creative-intelligence.tail5b5004.ts.net:8443 → localhost:5180 (`tailscale funnel
+  --bg --https=8443 http://127.0.0.1:5180`; off: `tailscale funnel --https=8443 off`). Port 443 of the same name serves another
+  project on :3000; leave it. Funnel config survives reboots; the app itself must be running (`./prod.sh start`). The Cloudflare
+  quick tunnel (`./prod.sh share`) is no longer needed. Sign-in is dropped (/login → /gaps; run/open-grt opens the data).
+
+## Enamor context themes (2026-12-01)
+- Themes ("th"), main message, product, stage, insight and angle for every Enamor-study creative come from a strategist read of
+  ALL its words (headline, caption, transcript, picture words, what the picture shows), not word rules: dashboard/tools/enamor/themes_ctx.py
+  (35 themes; SEO "[...]" blocks and hashtags stripped; Whisper music/noise flagged). When the CLI login is out of usage, run
+  `themes_ctx.py --dump projects/enamor/ctx_batches 100`, have session agents write out_NNN.json per chunk, check with
+  tools/enamor/ctx_qc.py, then `--merge`. Then build_gaps.py and export_raw.py. "Beyond lingerie" comes from the agents' own missing notes.
+- Raw words + labels for all 3,239 creatives: dashboard/projects/enamor/raw/creatives.csv (+ .jsonl).
+- Asset library: tab 8 of /p/enamor/gaps and its own page /p/enamor/library (sidebar under Top Creators). Every filter is a
+  multi-select dropdown; a tapped number opens it with the matching boxes ticked (no hidden id lists, except "Only the tapped set").
+- tests/e2e/run_e2e.py still walks the old "Start free" sign-up, which the site dropped on 30 Nov: it fails at step one until updated.

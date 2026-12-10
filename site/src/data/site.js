@@ -6,5 +6,5 @@ export const SITE = {
   app: process.env.APP_URL || '', // same address locally; https://app.creatorads.in in production
   description: 'See every ad your competitors run on Meta, Google and YouTube, and which Instagram creators they pay, in one weekly brief.',
 };
-export const signup = () => `${SITE.app}/login`;  // sign-up is closed; every "get started" button goes to sign-in
-export const login = () => `${SITE.app}/login`;
+export const signup = () => `${SITE.app}/gaps`;  // sign-in dropped (user's call, 30 Nov 2026): buttons open the GRT dashboard
+export const login = () => `${SITE.app}/gaps`;

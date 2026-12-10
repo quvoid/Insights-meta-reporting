@@ -18,7 +18,7 @@ const siblings = FEATURES.filter((x) => x.slug !== f.slug);
       <p class="eyebrow"><span class="plogos">{f.logos.map((k) => <i class={`plogo ${k}`} aria-hidden="true"></i>)}</span>{f.nav}</p>
       <h1 data-hero="title">{f.h1}</h1>
       <p>{f.intro}</p>
-      <div class="acts"><a href={signup()} class="btn btn-ink btn-lg go">Sign in<i class="arr" aria-hidden="true"></i></a><a href="/features" class="btn btn-lg">All six views</a></div>
+      <div class="acts"><a href={signup()} class="btn btn-ink btn-lg go">Open dashboard<i class="arr" aria-hidden="true"></i></a><a href="/features" class="btn btn-lg">All six views</a></div>
     </header>
     <figure class="fdemo" data-reveal aria-label={`Example of the ${f.nav} view`}>
       <Demo kind={f.demo} size="lg" />

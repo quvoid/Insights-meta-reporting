@@ -3,7 +3,7 @@ import { Container, Group, Stack, Text, Anchor, Title } from '@mantine/core';
 import Provider from './Provider.jsx';
 
 const COLS = (login) => [
-  ['Product', [['/features', 'Features'], [login, 'Sign in']]],
+  ['Product', [['/features', 'Features'], [login, 'Open dashboard']]],
   ['Legal', [['/legal/privacy', 'Privacy'], ['/legal/terms', 'Terms']]],
 ];
 
